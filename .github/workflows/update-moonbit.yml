@@ -1,6 +1,11 @@
 name: Propose MoonBit update
 on:
   workflow_dispatch:
+    inputs:
+      local_pr:
+        type: boolean
+        default: false
+        description: Leave PR creation to the local maintainer script
 
 permissions:
   contents: read
@@ -41,6 +46,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.discover.outputs.version }}
+          LOCAL_PR: ${{ inputs.local_pr }}
           BASE: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
@@ -60,6 +66,13 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add .moonbit-version
           git commit -m "ci: test MoonBit $VERSION"
-          git push origin "HEAD:refs/heads/$branch"
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+            git fetch origin "refs/heads/$branch"
+            git diff --quiet HEAD FETCH_HEAD || { echo "Existing branch differs. Review it first."; exit 1; }
+          else
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          echo "MOONBIT_UPDATE_BRANCH=$branch"
+          if [[ "$LOCAL_PR" == true ]]; then exit 0; fi
           echo "If repository policy prevents PR creation, open a PR from $branch into $BASE and run all checks." >> "$GITHUB_STEP_SUMMARY"
           gh pr create --base "$BASE" --head "$branch" --title "ci: test MoonBit $VERSION" --body "The official distribution was fetched twice and verified by version. Require all target checks before merging."
