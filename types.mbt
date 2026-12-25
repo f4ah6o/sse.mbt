@@ -1,11 +1,12 @@
 ///|
 /// SSE Event State enumeration
+#derive(Debug)
 pub enum EventState {
   Connecting
   Open
   Closed
   Error
-} derive(Debug)
+}
 
 ///|
 pub impl Show for EventState with fn to_string(self) {
@@ -78,11 +79,12 @@ pub fn ready_state_to_event_state(state : Int32) -> EventState {
 
 ///|
 /// Server-side SSE event structure
+#derive(Debug, Eq)
 pub(all) struct SSEEvent {
   data : String
   event : String?
   id : String?
-} derive(Debug, Eq)
+}
 
 ///|
 fn option_string_to_string(value : String?) -> String {
@@ -139,4 +141,15 @@ pub fn format_event(event : SSEEvent) -> String {
     result = result + "data: " + line + "\n"
   }
   result + "\n"
+}
+
+///|
+/// Create a message. Omitting the ID and explicitly clearing it are distinct.
+pub fn SseMessage::new(
+  event_name~ : String,
+  data~ : String,
+  origin~ : String,
+  id? : String,
+) -> SseMessage {
+  { event_name, data, origin, id, }
 }
